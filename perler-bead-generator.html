@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼豆图纸生成器 · MARD 291 色</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff'/%3E%3Ccircle cx='10' cy='10' r='5' fill='%23FF6A3D'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%232A9D8F'/%3E%3Ccircle cx='10' cy='22' r='5' fill='%23F4B942'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23E76F51'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F6F4F0;
+  --panel:#FFFFFF;
+  --ink:#241F1A;
+  --ink2:#8A8177;
+  --line:#E8E3DB;
+  --accent:#FF6A3D;
+  --accentSoft:#FFF0EA;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);
+  background-image:radial-gradient(#00000006 1px, transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  display:flex;flex-direction:column;
+}
+header{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 22px;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.logo{display:grid;grid-template-columns:repeat(2,9px);gap:3px}
+.logo i{width:9px;height:9px;border-radius:50%;display:block}
+.logo i:nth-child(1){background:var(--accent)}
+.logo i:nth-child(2){background:#2A9D8F}
+.logo i:nth-child(3){background:#F4B942}
+.logo i:nth-child(4){background:#E76F51}
+header h1{font-size:17px;font-weight:700;letter-spacing:.5px}
+header .tag{margin-left:auto;font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:#FDFCFA}
+main{flex:1;display:flex;min-height:0}
+/* ---------- 左面板 ---------- */
+#panel{width:320px;min-width:320px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:13px;border-right:1px solid var(--line);background:var(--panel)}
+.card{background:#FDFCFA;border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:.06em;margin-bottom:11px}
+/* 上传 */
+#dropzone{border:2px dashed var(--line);border-radius:12px;padding:24px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#dropzone:hover,#dropzone.drag{border-color:var(--accent);background:var(--accentSoft)}
+#dropzone .dz-ic{font-size:26px;line-height:1}
+#dropzone p{font-size:13px;margin-top:8px;color:var(--ink2)}
+#dropzone em{font-style:normal;color:var(--accent);font-weight:600}
+#fileInput{display:none}
+#srcInfo{font-size:12px;color:var(--ink2);margin-top:10px;font-family:var(--mono);display:none}
+#imgActions{display:none;gap:8px;margin-top:10px}
+.mini-btn{flex:1;padding:7px 8px;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink)}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+/* 分段控件 */
+.seg{display:flex;background:#F1EDE6;border-radius:10px;padding:3px;gap:2px}
+.seg button{flex:1;border:none;background:transparent;padding:9px 2px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink2);font-family:inherit}
+.seg button.active{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button small{display:block;font-size:10px;color:var(--ink2);font-family:var(--mono);margin-top:1px}
+.seg button.active small{color:var(--accent)}
+.hint-line{font-size:11.5px;color:var(--ink2);margin-top:9px}
+.hint-line b{color:var(--ink)}
+/* 开关 */
+.switch{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;user-select:none}
+.switch input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.switch .hint{color:var(--ink2);font-size:11px;margin-left:auto}
+/* CTA */
+.cta{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(180deg,#FF7D52,#FF5A2A);color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(255,90,42,.28);letter-spacing:.04em;transition:filter .12s,transform .05s}
+.cta:hover{filter:brightness(1.05)}
+.cta:active{transform:translateY(1px)}
+.cta:disabled{background:#DDD7CD;box-shadow:none;cursor:not-allowed;color:#A39A8E}
+/* 统计与导出 */
+#statsCard{display:none}
+#statsMeta{font-size:12px;color:var(--ink2);font-family:var(--mono);line-height:1.8;margin-bottom:8px}
+#statsMeta b{color:var(--ink)}
+#statsList{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px}
+.stat-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:7px;cursor:pointer;font-size:12px;transition:background .1s}
+.stat-row:hover{background:#F1EEE7}
+.stat-row.active{background:var(--accentSoft);outline:1px solid #FF6A3D66}
+.stat-row .swatch{width:16px;height:16px;border-radius:50%;border:1px solid #00000022;flex:none}
+.stat-row .code{font-family:var(--mono);font-weight:600;width:42px}
+.stat-row .cnt{font-family:var(--mono);color:var(--ink2);margin-left:auto}
+.btn{display:block;width:100%;padding:10px 12px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;background:var(--accent);color:#fff;transition:filter .12s}
+.btn:hover{filter:brightness(1.06)}
+.btn.second{background:#fff;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+#exportBtns{margin-top:10px}
+/* ---------- 右侧舞台 ---------- */
+#stage{flex:1;display:flex;flex-direction:column;min-width:0;padding:14px 16px 0}
+#viewTabs{display:flex;gap:2px}
+.viewtab{padding:8px 18px;border-radius:11px 11px 0 0;font-size:13px;cursor:pointer;color:var(--ink2);border:1px solid transparent;background:transparent;font-family:inherit}
+.viewtab.active{background:#fff;color:var(--ink);font-weight:600;border-color:var(--line);border-bottom-color:#fff;position:relative;z-index:1}
+.viewtab.disabled{opacity:.45;cursor:not-allowed}
+#stageWrap{flex:1;position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:0 12px 12px 12px;box-shadow:0 4px 20px #00000008;min-height:0}
+#stageWrap canvas{position:absolute;inset:0;margin:auto;touch-action:none;display:block}
+#emptyHint{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;pointer-events:none;color:var(--ink2);font-size:14px}
+#emptyHint .big{font-size:44px}
+#resultToolbar{display:none;align-items:center;gap:7px;padding:9px 4px 0}
+.tbtn{padding:5px 12px;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;color:var(--ink)}
+.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+.tbtn.active{background:var(--accentSoft);border-color:#FF6A3D88;color:var(--accent)}
+#resultToolbar .sep{flex:1}
+#zoomInfo{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+#cropBar{display:none;align-items:center;gap:10px;padding:9px 4px 0;font-size:12px;color:var(--ink2)}
+#cropBar b{color:var(--ink);font-family:var(--mono)}
+#cropBar .reset-btn{margin-left:auto;padding:4px 12px;font-size:11.5px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;color:var(--ink)}
+footer{padding:9px 22px;font-size:11px;color:var(--ink2);border-top:1px solid var(--line);background:var(--panel);display:flex;gap:16px;flex-wrap:wrap}
+footer b{color:var(--ink)}
+@media (max-width:940px){
+  main{flex-direction:column}
+  #panel{width:100%;min-width:0;max-height:44vh;border-right:none;border-bottom:1px solid var(--line)}
+  #stage{min-height:300px}
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo"><i></i><i></i><i></i><i></i></span>
+  <h1>拼豆图纸生成器</h1>
+  <span class="tag">MARD 291 色 · 纯本地</span>
+</header>
+<main>
+  <aside id="panel">
+    <section class="card">
+      <h2>图片</h2>
+      <div id="dropzone">
+        <div class="dz-ic">🖼️</div>
+        <p>点击或拖入照片<br><em>JPG / PNG，本地处理</em></p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*">
+      <div id="srcInfo"></div>
+      <div id="imgActions">
+        <button class="mini-btn" id="rechoose">🔄 重选图片</button>
+        <button class="mini-btn" id="recrop">↺ 重置裁剪</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>精细度</h2>
+      <div class="seg" id="gridSeg">
+        <button data-n="52">中<small>52</small></button>
+        <button data-n="80" class="active">大<small>80</small></button>
+        <button data-n="100">超大<small>100</small></button>
+      </div>
+      <div class="hint-line" id="gridInfo">图纸宽度 <b>80</b> 格 · 跟随裁剪框</div>
+    </section>
+    <section class="card">
+      <label class="switch"><input type="checkbox" id="bgOn">背景变白 <span class="hint">把边缘同色背景刷成白色</span></label>
+    </section>
+    <button class="cta" id="convertBtn" disabled>开始转换 →</button>
+    <section class="card" id="statsCard">
+      <h2>颜色统计</h2>
+      <div id="statsMeta"></div>
+      <div id="statsList"></div>
+      <div id="exportBtns">
+        <button class="btn" id="exportPng">导出图纸 PNG</button>
+        <button class="btn second" id="exportCsv">导出清单 CSV</button>
+      </div>
+    </section>
+  </aside>
+  <div id="stage">
+    <div id="viewTabs">
+      <button class="viewtab active" id="tabSrc">原图</button>
+      <button class="viewtab" id="tabResult">图纸</button>
+    </div>
+    <div id="stageWrap">
+      <canvas id="srcCanvas"></canvas>
+      <canvas id="mainCanvas" style="display:none"></canvas>
+      <div id="emptyHint">
+        <span class="big">🔲</span>
+        <span>上传一张图片，裁剪后一键生成拼豆图纸</span>
+      </div>
+    </div>
+    <div id="cropBar">
+      <span>✋ 拖动移动 · 拖四角四边缩放 · 将转换 <b id="cropGridInfo">80 × 80</b> 格</span>
+      <button class="reset-btn" id="cropReset">重置裁剪</button>
+    </div>
+    <div id="resultToolbar">
+      <button class="tbtn" id="zoomOut">−</button>
+      <button class="tbtn" id="zoomIn">＋</button>
+      <button class="tbtn" id="zoomFit">适应窗口</button>
+      <button class="tbtn active" id="labelToggle">色号标注</button>
+      <span class="sep"></span>
+      <span id="zoomInfo"></span>
+    </div>
+  </div>
+</main>
+<footer>
+  <span>每 10 格一条辅助线 · 红色虚线为 29×29 拼豆板分界 · MARD 291 色（beadcolors，MIT）· 纯本地处理</span>
+</footer>
+<script>
+/* ================= 色卡数据（MIT · maxcleme/beadcolors raw/mard.csv） ================= */
+const MARD_PALETTE = [{"code": "A01", "r": 250, "g": 244, "b": 200}, {"code": "A02", "r": 255, "g": 255, "b": 213}, {"code": "A03", "r": 254, "g": 255, "b": 139}, {"code": "A04", "r": 251, "g": 237, "b": 86}, {"code": "A05", "r": 244, "g": 215, "b": 56}, {"code": "A06", "r": 254, "g": 172, "b": 76}, {"code": "A07", "r": 254, "g": 139, "b": 76}, {"code": "A08", "r": 255, "g": 218, "b": 69}, {"code": "A09", "r": 255, "g": 153, "b": 91}, {"code": "A10", "r": 247, "g": 124, "b": 49}, {"code": "A11", "r": 255, "g": 221, "b": 153}, {"code": "A12", "r": 254, "g": 159, "b": 114}, {"code": "A13", "r": 255, "g": 195, "b": 101}, {"code": "A14", "r": 253, "g": 84, "b": 61}, {"code": "A15", "r": 255, "g": 243, "b": 101}, {"code": "A16", "r": 255, "g": 255, "b": 159}, {"code": "A17", "r": 255, "g": 227, "b": 110}, {"code": "A18", "r": 254, "g": 190, "b": 125}, {"code": "A19", "r": 253, "g": 124, "b": 114}, {"code": "A20", "r": 255, "g": 213, "b": 104}, {"code": "A21", "r": 255, "g": 227, "b": 149}, {"code": "A22", "r": 244, "g": 245, "b": 125}, {"code": "A23", "r": 230, "g": 201, "b": 183}, {"code": "A24", "r": 247, "g": 248, "b": 162}, {"code": "A25", "r": 255, "g": 214, "b": 125}, {"code": "A26", "r": 255, "g": 200, "b": 48}, {"code": "B01", "r": 230, "g": 238, "b": 49}, {"code": "B02", "r": 99, "g": 243, "b": 71}, {"code": "B03", "r": 158, "g": 247, "b": 128}, {"code": "B04", "r": 93, "g": 224, "b": 53}, {"code": "B05", "r": 53, "g": 227, "b": 82}, {"code": "B06", "r": 101, "g": 226, "b": 166}, {"code": "B07", "r": 61, "g": 175, "b": 128}, {"code": "B08", "r": 28, "g": 156, "b": 79}, {"code": "B09", "r": 39, "g": 82, "b": 58}, {"code": "B10", "r": 149, "g": 211, "b": 194}, {"code": "B11", "r": 93, "g": 114, "b": 42}, {"code": "B12", "r": 22, "g": 111, "b": 65}, {"code": "B13", "r": 202, "g": 235, "b": 123}, {"code": "B14", "r": 173, "g": 233, "b": 70}, {"code": "B15", "r": 46, "g": 81, "b": 50}, {"code": "B16", "r": 197, "g": 237, "b": 156}, {"code": "B17", "r": 155, "g": 177, "b": 58}, {"code": "B18", "r": 230, "g": 238, "b": 73}, {"code": "B19", "r": 36, "g": 184, "b": 140}, {"code": "B20", "r": 194, "g": 240, "b": 204}, {"code": "B21", "r": 21, "g": 106, "b": 107}, {"code": "B22", "r": 11, "g": 60, "b": 67}, {"code": "B23", "r": 48, "g": 58, "b": 33}, {"code": "B24", "r": 238, "g": 252, "b": 165}, {"code": "B25", "r": 78, "g": 132, "b": 109}, {"code": "B26", "r": 141, "g": 122, "b": 53}, {"code": "B27", "r": 204, "g": 225, "b": 175}, {"code": "B28", "r": 158, "g": 229, "b": 185}, {"code": "B29", "r": 197, "g": 226, "b": 84}, {"code": "B30", "r": 226, "g": 252, "b": 177}, {"code": "B31", "r": 176, "g": 231, "b": 146}, {"code": "B32", "r": 156, "g": 171, "b": 90}, {"code": "C01", "r": 232, "g": 255, "b": 231}, {"code": "C02", "r": 169, "g": 249, "b": 252}, {"code": "C03", "r": 160, "g": 226, "b": 251}, {"code": "C04", "r": 65, "g": 204, "b": 255}, {"code": "C05", "r": 1, "g": 172, "b": 235}, {"code": "C06", "r": 80, "g": 170, "b": 240}, {"code": "C07", "r": 54, "g": 119, "b": 210}, {"code": "C08", "r": 15, "g": 84, "b": 192}, {"code": "C09", "r": 50, "g": 75, "b": 202}, {"code": "C10", "r": 62, "g": 188, "b": 226}, {"code": "C11", "r": 40, "g": 221, "b": 222}, {"code": "C12", "r": 28, "g": 51, "b": 77}, {"code": "C13", "r": 205, "g": 232, "b": 255}, {"code": "C14", "r": 213, "g": 253, "b": 255}, {"code": "C15", "r": 34, "g": 196, "b": 198}, {"code": "C16", "r": 21, "g": 87, "b": 168}, {"code": "C17", "r": 4, "g": 209, "b": 246}, {"code": "C18", "r": 29, "g": 51, "b": 68}, {"code": "C19", "r": 24, "g": 135, "b": 162}, {"code": "C20", "r": 23, "g": 109, "b": 175}, {"code": "C21", "r": 190, "g": 221, "b": 255}, {"code": "C22", "r": 103, "g": 180, "b": 190}, {"code": "C23", "r": 200, "g": 226, "b": 255}, {"code": "C24", "r": 124, "g": 196, "b": 255}, {"code": "C25", "r": 169, "g": 229, "b": 229}, {"code": "C26", "r": 60, "g": 174, "b": 216}, {"code": "C27", "r": 211, "g": 223, "b": 250}, {"code": "C28", "r": 187, "g": 207, "b": 237}, {"code": "C29", "r": 52, "g": 72, "b": 142}, {"code": "D01", "r": 174, "g": 180, "b": 242}, {"code": "D02", "r": 133, "g": 142, "b": 221}, {"code": "D03", "r": 47, "g": 84, "b": 175}, {"code": "D04", "r": 24, "g": 42, "b": 132}, {"code": "D05", "r": 184, "g": 67, "b": 197}, {"code": "D06", "r": 172, "g": 123, "b": 222}, {"code": "D07", "r": 136, "g": 84, "b": 179}, {"code": "D08", "r": 226, "g": 211, "b": 255}, {"code": "D09", "r": 213, "g": 185, "b": 248}, {"code": "D10", "r": 54, "g": 24, "b": 81}, {"code": "D11", "r": 185, "g": 186, "b": 225}, {"code": "D12", "r": 222, "g": 154, "b": 212}, {"code": "D13", "r": 185, "g": 0, "b": 149}, {"code": "D14", "r": 139, "g": 39, "b": 155}, {"code": "D15", "r": 47, "g": 31, "b": 144}, {"code": "D16", "r": 227, "g": 225, "b": 238}, {"code": "D17", "r": 196, "g": 212, "b": 246}, {"code": "D18", "r": 164, "g": 94, "b": 199}, {"code": "D19", "r": 216, "g": 195, "b": 215}, {"code": "D20", "r": 156, "g": 50, "b": 178}, {"code": "D21", "r": 154, "g": 0, "b": 155}, {"code": "D22", "r": 51, "g": 58, "b": 149}, {"code": "D23", "r": 235, "g": 218, "b": 252}, {"code": "D24", "r": 119, "g": 134, "b": 229}, {"code": "D25", "r": 73, "g": 79, "b": 199}, {"code": "D26", "r": 223, "g": 194, "b": 248}, {"code": "E01", "r": 253, "g": 211, "b": 204}, {"code": "E02", "r": 254, "g": 192, "b": 223}, {"code": "E03", "r": 255, "g": 183, "b": 231}, {"code": "E04", "r": 232, "g": 100, "b": 158}, {"code": "E05", "r": 245, "g": 81, "b": 162}, {"code": "E06", "r": 241, "g": 61, "b": 116}, {"code": "E07", "r": 198, "g": 52, "b": 120}, {"code": "E08", "r": 255, "g": 219, "b": 233}, {"code": "E09", "r": 233, "g": 112, "b": 204}, {"code": "E10", "r": 211, "g": 55, "b": 147}, {"code": "E11", "r": 252, "g": 221, "b": 210}, {"code": "E12", "r": 247, "g": 143, "b": 195}, {"code": "E13", "r": 181, "g": 0, "b": 109}, {"code": "E14", "r": 255, "g": 209, "b": 186}, {"code": "E15", "r": 248, "g": 199, "b": 201}, {"code": "E16", "r": 255, "g": 243, "b": 235}, {"code": "E17", "r": 255, "g": 226, "b": 234}, {"code": "E18", "r": 255, "g": 199, "b": 219}, {"code": "E19", "r": 254, "g": 186, "b": 213}, {"code": "E20", "r": 216, "g": 199, "b": 209}, {"code": "E21", "r": 189, "g": 157, "b": 161}, {"code": "E22", "r": 183, "g": 133, "b": 161}, {"code": "E23", "r": 147, "g": 122, "b": 141}, {"code": "E24", "r": 225, "g": 188, "b": 232}, {"code": "F01", "r": 253, "g": 149, "b": 123}, {"code": "F02", "r": 252, "g": 61, "b": 70}, {"code": "F03", "r": 247, "g": 73, "b": 65}, {"code": "F04", "r": 252, "g": 40, "b": 60}, {"code": "F05", "r": 231, "g": 0, "b": 47}, {"code": "F06", "r": 148, "g": 54, "b": 48}, {"code": "F07", "r": 151, "g": 25, "b": 55}, {"code": "F08", "r": 188, "g": 0, "b": 40}, {"code": "F09", "r": 226, "g": 103, "b": 122}, {"code": "F10", "r": 138, "g": 69, "b": 38}, {"code": "F11", "r": 90, "g": 33, "b": 33}, {"code": "F12", "r": 253, "g": 78, "b": 106}, {"code": "F13", "r": 243, "g": 87, "b": 68}, {"code": "F14", "r": 255, "g": 169, "b": 173}, {"code": "F15", "r": 211, "g": 0, "b": 34}, {"code": "F16", "r": 254, "g": 194, "b": 166}, {"code": "F17", "r": 230, "g": 156, "b": 121}, {"code": "F18", "r": 211, "g": 124, "b": 70}, {"code": "F19", "r": 193, "g": 68, "b": 74}, {"code": "F20", "r": 205, "g": 147, "b": 145}, {"code": "F21", "r": 247, "g": 180, "b": 198}, {"code": "F22", "r": 253, "g": 192, "b": 208}, {"code": "F23", "r": 246, "g": 126, "b": 102}, {"code": "F24", "r": 230, "g": 152, "b": 170}, {"code": "F25", "r": 229, "g": 75, "b": 79}, {"code": "G01", "r": 255, "g": 226, "b": 206}, {"code": "G02", "r": 255, "g": 196, "b": 170}, {"code": "G03", "r": 244, "g": 195, "b": 165}, {"code": "G04", "r": 225, "g": 179, "b": 131}, {"code": "G05", "r": 237, "g": 176, "b": 69}, {"code": "G06", "r": 233, "g": 156, "b": 23}, {"code": "G07", "r": 157, "g": 91, "b": 62}, {"code": "G08", "r": 117, "g": 56, "b": 50}, {"code": "G09", "r": 230, "g": 180, "b": 131}, {"code": "G10", "r": 217, "g": 140, "b": 57}, {"code": "G11", "r": 224, "g": 197, "b": 147}, {"code": "G12", "r": 255, "g": 200, "b": 144}, {"code": "G13", "r": 183, "g": 113, "b": 74}, {"code": "G14", "r": 141, "g": 97, "b": 76}, {"code": "G15", "r": 252, "g": 249, "b": 224}, {"code": "G16", "r": 242, "g": 217, "b": 186}, {"code": "G17", "r": 120, "g": 82, "b": 75}, {"code": "G18", "r": 255, "g": 228, "b": 204}, {"code": "G19", "r": 224, "g": 121, "b": 53}, {"code": "G20", "r": 169, "g": 64, "b": 35}, {"code": "G21", "r": 184, "g": 133, "b": 88}, {"code": "H01", "r": 253, "g": 251, "b": 255}, {"code": "H02", "r": 254, "g": 255, "b": 255}, {"code": "H03", "r": 182, "g": 177, "b": 186}, {"code": "H04", "r": 137, "g": 133, "b": 140}, {"code": "H05", "r": 72, "g": 70, "b": 78}, {"code": "H06", "r": 47, "g": 43, "b": 47}, {"code": "H07", "r": 0, "g": 0, "b": 0}, {"code": "H08", "r": 231, "g": 214, "b": 219}, {"code": "H09", "r": 237, "g": 237, "b": 237}, {"code": "H10", "r": 238, "g": 233, "b": 234}, {"code": "H11", "r": 206, "g": 205, "b": 213}, {"code": "H12", "r": 255, "g": 245, "b": 237}, {"code": "H13", "r": 245, "g": 236, "b": 210}, {"code": "H14", "r": 207, "g": 215, "b": 211}, {"code": "H15", "r": 152, "g": 166, "b": 168}, {"code": "H16", "r": 29, "g": 20, "b": 20}, {"code": "H17", "r": 241, "g": 237, "b": 237}, {"code": "H18", "r": 255, "g": 253, "b": 240}, {"code": "H19", "r": 246, "g": 239, "b": 226}, {"code": "H20", "r": 148, "g": 159, "b": 163}, {"code": "H21", "r": 255, "g": 251, "b": 225}, {"code": "H22", "r": 202, "g": 202, "b": 212}, {"code": "H23", "r": 154, "g": 157, "b": 148}, {"code": "M01", "r": 188, "g": 198, "b": 184}, {"code": "M02", "r": 138, "g": 163, "b": 134}, {"code": "M03", "r": 105, "g": 125, "b": 128}, {"code": "M04", "r": 227, "g": 210, "b": 188}, {"code": "M05", "r": 208, "g": 204, "b": 170}, {"code": "M06", "r": 176, "g": 167, "b": 130}, {"code": "M07", "r": 180, "g": 164, "b": 151}, {"code": "M08", "r": 179, "g": 130, "b": 129}, {"code": "M09", "r": 165, "g": 135, "b": 103}, {"code": "M10", "r": 197, "g": 178, "b": 188}, {"code": "M11", "r": 159, "g": 117, "b": 148}, {"code": "M12", "r": 100, "g": 71, "b": 73}, {"code": "M13", "r": 209, "g": 144, "b": 102}, {"code": "M14", "r": 199, "g": 115, "b": 98}, {"code": "M15", "r": 117, "g": 125, "b": 120}, {"code": "P01", "r": 252, "g": 247, "b": 248}, {"code": "P02", "r": 176, "g": 169, "b": 172}, {"code": "P03", "r": 175, "g": 220, "b": 171}, {"code": "P04", "r": 254, "g": 164, "b": 159}, {"code": "P05", "r": 238, "g": 140, "b": 62}, {"code": "P06", "r": 95, "g": 208, "b": 167}, {"code": "P07", "r": 235, "g": 146, "b": 112}, {"code": "P08", "r": 240, "g": 217, "b": 88}, {"code": "P09", "r": 217, "g": 217, "b": 217}, {"code": "P10", "r": 217, "g": 199, "b": 234}, {"code": "P11", "r": 243, "g": 236, "b": 201}, {"code": "P12", "r": 230, "g": 238, "b": 242}, {"code": "P13", "r": 170, "g": 203, "b": 239}, {"code": "P14", "r": 51, "g": 118, "b": 128}, {"code": "P15", "r": 102, "g": 133, "b": 117}, {"code": "P16", "r": 254, "g": 191, "b": 69}, {"code": "P17", "r": 254, "g": 163, "b": 36}, {"code": "P18", "r": 254, "g": 184, "b": 159}, {"code": "P19", "r": 255, "g": 254, "b": 236}, {"code": "P20", "r": 254, "g": 190, "b": 207}, {"code": "P21", "r": 236, "g": 190, "b": 191}, {"code": "P22", "r": 228, "g": 168, "b": 159}, {"code": "P23", "r": 165, "g": 98, "b": 104}, {"code": "Q01", "r": 242, "g": 165, "b": 232}, {"code": "Q02", "r": 233, "g": 236, "b": 145}, {"code": "Q03", "r": 255, "g": 255, "b": 0}, {"code": "Q04", "r": 255, "g": 235, "b": 250}, {"code": "Q05", "r": 118, "g": 206, "b": 222}, {"code": "R01", "r": 213, "g": 13, "b": 33}, {"code": "R02", "r": 249, "g": 47, "b": 131}, {"code": "R03", "r": 253, "g": 131, "b": 36}, {"code": "R04", "r": 248, "g": 236, "b": 49}, {"code": "R05", "r": 53, "g": 199, "b": 91}, {"code": "R06", "r": 35, "g": 136, "b": 145}, {"code": "R07", "r": 25, "g": 119, "b": 157}, {"code": "R08", "r": 26, "g": 96, "b": 195}, {"code": "R09", "r": 154, "g": 86, "b": 180}, {"code": "R10", "r": 255, "g": 219, "b": 76}, {"code": "R11", "r": 255, "g": 235, "b": 250}, {"code": "R12", "r": 216, "g": 213, "b": 206}, {"code": "R13", "r": 85, "g": 81, "b": 76}, {"code": "R14", "r": 159, "g": 228, "b": 223}, {"code": "R15", "r": 119, "g": 206, "b": 233}, {"code": "R16", "r": 62, "g": 207, "b": 202}, {"code": "R17", "r": 74, "g": 134, "b": 122}, {"code": "R18", "r": 127, "g": 205, "b": 157}, {"code": "R19", "r": 205, "g": 229, "b": 93}, {"code": "R20", "r": 232, "g": 199, "b": 180}, {"code": "R21", "r": 173, "g": 111, "b": 60}, {"code": "R22", "r": 108, "g": 55, "b": 47}, {"code": "R23", "r": 254, "g": 184, "b": 114}, {"code": "R24", "r": 243, "g": 193, "b": 192}, {"code": "R25", "r": 201, "g": 103, "b": 94}, {"code": "R26", "r": 210, "g": 147, "b": 190}, {"code": "R27", "r": 234, "g": 140, "b": 177}, {"code": "R28", "r": 156, "g": 135, "b": 214}, {"code": "T01", "r": 255, "g": 255, "b": 255}, {"code": "Y01", "r": 253, "g": 111, "b": 180}, {"code": "Y02", "r": 254, "g": 180, "b": 129}, {"code": "Y03", "r": 215, "g": 250, "b": 160}, {"code": "Y04", "r": 139, "g": 219, "b": 250}, {"code": "Y05", "r": 233, "g": 135, "b": 234}, {"code": "ZG1", "r": 218, "g": 171, "b": 179}, {"code": "ZG2", "r": 214, "g": 170, "b": 135}, {"code": "ZG3", "r": 193, "g": 189, "b": 141}, {"code": "ZG4", "r": 150, "g": 134, "b": 159}, {"code": "ZG5", "r": 132, "g": 144, "b": 166}, {"code": "ZG6", "r": 148, "g": 191, "b": 226}, {"code": "ZG7", "r": 226, "g": 169, "b": 210}, {"code": "ZG8", "r": 171, "g": 145, "b": 192}];
+/* ================= 色彩科学 ================= */
+function rgbToLab(r,g,b){
+  let R=r/255,G=g/255,B=b/255;
+  R=R>0.04045?Math.pow((R+0.055)/1.055,2.4):R/12.92;
+  G=G>0.04045?Math.pow((G+0.055)/1.055,2.4):G/12.92;
+  B=B>0.04045?Math.pow((B+0.055)/1.055,2.4):B/12.92;
+  let X=(R*0.4124564+G*0.3575761+B*0.1804375)/0.95047;
+  let Y=(R*0.2126729+G*0.7151522+B*0.0721750);
+  let Z=(R*0.0193339+G*0.1191920+B*0.9503041)/1.08883;
+  X=X>0.008856?Math.cbrt(X):7.787*X+16/116;
+  Y=Y>0.008856?Math.cbrt(Y):7.787*Y+16/116;
+  Z=Z>0.008856?Math.cbrt(Z):7.787*Z+16/116;
+  return [116*Y-16, 500*(X-Y), 200*(Y-Z)];
+}
+function deltaE00(L1,a1,b1,L2,a2,b2){
+  const C1=Math.hypot(a1,b1), C2=Math.hypot(a2,b2);
+  const Cbar=(C1+C2)/2;
+  const G=0.5*(1-Math.sqrt(Math.pow(Cbar,7)/(Math.pow(Cbar,7)+6103515625)));
+  const a1p=(1+G)*a1, a2p=(1+G)*a2;
+  const C1p=Math.hypot(a1p,b1), C2p=Math.hypot(a2p,b2);
+  let h1p=Math.atan2(b1,a1p); if(h1p<0)h1p+=2*Math.PI;
+  let h2p=Math.atan2(b2,a2p); if(h2p<0)h2p+=2*Math.PI;
+  const dLp=L2-L1, dCp=C2p-C1p;
+  let dhp=0;
+  if(C1p*C2p!==0){
+    if(Math.abs(h2p-h1p)<=Math.PI) dhp=h2p-h1p;
+    else if(h2p>h1p) dhp=h2p-h1p-2*Math.PI;
+    else dhp=h2p-h1p+2*Math.PI;
+  }
+  const dHp=2*Math.sqrt(C1p*C2p)*Math.sin(dhp/2);
+  const Lbarp=(L1+L2)/2, Cbarp=(C1p+C2p)/2;
+  let hbarp;
+  if(C1p*C2p===0) hbarp=h1p+h2p;
+  else if(Math.abs(h1p-h2p)<=Math.PI) hbarp=(h1p+h2p)/2;
+  else if(h1p+h2p<2*Math.PI) hbarp=(h1p+h2p+2*Math.PI)/2;
+  else hbarp=(h1p+h2p-2*Math.PI)/2;
+  const T=1-0.17*Math.cos(hbarp-Math.PI/6)+0.24*Math.cos(2*hbarp)
+         +0.32*Math.cos(3*hbarp+Math.PI/30)-0.20*Math.cos(4*hbarp-63*Math.PI/180);
+  const dTheta=30*Math.PI/180*Math.exp(-Math.pow((hbarp*180/Math.PI-275)/25,2));
+  const RC=2*Math.sqrt(Math.pow(Cbarp,7)/(Math.pow(Cbarp,7)+6103515625));
+  const SL=1+0.015*Math.pow(Lbarp-50,2)/Math.sqrt(20+Math.pow(Lbarp-50,2));
+  const SC=1+0.045*Cbarp;
+  const SH=1+0.015*Cbarp*T;
+  const RT=-Math.sin(2*dTheta)*RC;
+  const tL=dLp/SL, tC=dCp/SC, tH=dHp/SH;
+  return Math.sqrt(tL*tL+tC*tC+tH*tH+RT*tC*tH);
+}
+const PAL_LAB = MARD_PALETTE.map(c=>rgbToLab(c.r,c.g,c.b));
+/* ================= 状态 ================= */
+const $ = id=>document.getElementById(id);
+const srcCv=$('srcCanvas'), srcCtx=srcCv.getContext('2d');
+const mainCv=$('mainCanvas'), ctx=mainCv.getContext('2d');
+const state = {
+  src:null, srcW:0, srcH:0,
+  crop:{x:0,y:0,w:1,h:1},
+  cropMode:null,
+  grid:null, gw:0, gh:0,
+  zoom:1,
+  highlight:null,
+  stats:[], total:0,
+  converted:false,
+  gridN:80,
+};
+let runTimer=null;
+/* ================= 上传 ================= */
+$('dropzone').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{ if(e.target.files[0]) loadFile(e.target.files[0]); });
+['dragover','dragenter'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.remove('drag');}));
+$('dropzone').addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+$('rechoose').addEventListener('click',()=>$('fileInput').click());
+$('recrop').addEventListener('click',resetCrop);
+$('cropReset').addEventListener('click',resetCrop);
+function loadFile(file){
+  if(!file.type.startsWith('image/')){ alert('请选择图片文件'); return; }
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxSide=2800, ratio=Math.min(1, maxSide/Math.max(img.width,img.height));
+      const w=Math.round(img.width*ratio), h=Math.round(img.height*ratio);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      state.src=c; state.srcW=w; state.srcH=h;
+      resetCrop();
+      $('srcInfo').style.display='block';
+      $('srcInfo').textContent=`已选图片 ${img.width}×${img.height}px`;
+      $('imgActions').style.display='flex';
+      $('cropBar').style.display='flex';
+      $('convertBtn').disabled=false;
+      $('emptyHint').style.display='none';
+      clearResult();
+      showTab('src');
+      drawSrcView();
+    };
+    img.onerror=()=>alert('图片加载失败，请换一张试试');
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function resetCrop(){
+  state.crop={x:0,y:0,w:1,h:1};
+  updateCropInfo();
+  drawSrcView();
+}
+/* ================= 视图 ================= */
+function showTab(which){
+  $('tabSrc').classList.toggle('active', which==='src');
+  $('tabResult').classList.toggle('active', which==='result');
+  const srcShow = which==='src';
+  srcCv.style.display = srcShow?'block':'none';
+  mainCv.style.display = srcShow?'none':'block';
+  $('cropBar').style.display = (srcShow && state.src)?'flex':'none';
+  $('resultToolbar').style.display = (srcShow || !state.converted)?'none':'flex';
+  $('emptyHint').style.display='none';
+  if(srcShow) drawSrcView();
+  else if(state.converted) render();
+}
+$('tabSrc').addEventListener('click',()=>showTab('src'));
+$('tabResult').addEventListener('click',()=>{
+  if(!state.converted){ $('tabResult').classList.add('disabled'); return; }
+  $('tabResult').classList.remove('disabled');
+  if(runTimer){ clearTimeout(runTimer); runTimer=null; convert(); }
+  showTab('result');
+  render();
+});
+function stageSize(){
+  const wrap=$('stageWrap');
+  return { W: wrap.clientWidth, H: wrap.clientHeight };
+}
+function dpr(){ return Math.min(2, window.devicePixelRatio||1); }
+function srcDisplayRect(){
+  const {W,H}=stageSize();
+  if(!state.src) return null;
+  const scale=Math.min(W/state.srcW, H/state.srcH);
+  const dw=state.srcW*scale, dh=state.srcH*scale;
+  const ox=(W-dw)/2, oy=(H-dh)/2;
+  return {ox,oy,dw,dh,scale};
+}
+function drawSrcView(){
+  const {W,H}=stageSize();
+  if(!W||!H) return;
+  srcCv.width=W*dpr(); srcCv.height=H*dpr();
+  srcCv.style.width=W+'px'; srcCv.style.height=H+'px';
+  srcCtx.setTransform(1,0,0,1,0,0);
+  srcCtx.clearRect(0,0,srcCv.width,srcCv.height);
+  srcCtx.fillStyle='#FAF9F6'; srcCtx.fillRect(0,0,srcCv.width,srcCv.height);
+  if(!state.src) return;
+  srcCtx.save();
+  srcCtx.scale(dpr(),dpr());
+  const r=srcDisplayRect();
+  srcCtx.drawImage(state.src, 0, 0, state.srcW, state.srcH, r.ox, r.oy, r.dw, r.dh);
+  srcCtx.restore();
+  const {x,y,w,h}=state.crop;
+  const cx=r.ox+x*r.dw, cy=r.oy+y*r.dh, cw=w*r.dw, ch=h*r.dh;
+  srcCtx.save();
+  srcCtx.scale(dpr(),dpr());
+  srcCtx.fillStyle='rgba(20,16,10,0.45)';
+  srcCtx.fillRect(r.ox,r.oy,r.dw,cy-r.oy);
+  srcCtx.fillRect(r.ox,cy+ch,r.dw,r.oy+r.dh-cy-ch);
+  srcCtx.fillRect(r.ox,cy,cx-r.ox,ch);
+  srcCtx.fillRect(cx+cw,cy,r.ox+r.dw-cx-cw,ch);
+  srcCtx.strokeStyle='#FF6A3D'; srcCtx.lineWidth=2;
+  srcCtx.strokeRect(cx,cy,cw,ch);
+  srcCtx.strokeStyle='rgba(255,106,61,0.35)'; srcCtx.lineWidth=1;
+  for(let i=1;i<3;i++){
+    srcCtx.beginPath(); srcCtx.moveTo(cx+cw*i/3,cy); srcCtx.lineTo(cx+cw*i/3,cy+ch); srcCtx.stroke();
+    srcCtx.beginPath(); srcCtx.moveTo(cx,cy+ch*i/3); srcCtx.lineTo(cx+cw,cy+ch*i/3); srcCtx.stroke();
+  }
+  const hs=9;
+  srcCtx.fillStyle='#fff'; srcCtx.strokeStyle='#FF6A3D'; srcCtx.lineWidth=1.5;
+  for(const [hx,hy] of [[cx,cy],[cx+cw,cy],[cx,cy+ch],[cx+cw,cy+ch],
+                         [cx+cw/2,cy],[cx+cw/2,cy+ch],[cx,cy+ch/2],[cx+cw,cy+ch/2]]){
+    srcCtx.beginPath(); srcCtx.rect(hx-hs/2,hy-hs/2,hs,hs); srcCtx.fill(); srcCtx.stroke();
+  }
+  srcCtx.restore();
+}
+/* 裁剪交互 */
+srcCv.addEventListener('pointerdown',e=>{
+  if(!state.src) return;
+  const rect=srcCv.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const r=srcDisplayRect();
+  const {x,y,w,h}=state.crop;
+  const cx=r.ox+x*r.dw, cy=r.oy+y*r.dh, cw=w*r.dw, ch=h*r.dh;
+  const tol=12;
+  const hit=(px,py)=>Math.abs(mx-px)<=tol&&Math.abs(my-py)<=tol;
+  let mode=null;
+  if(hit(cx,cy)) mode='nw'; else if(hit(cx+cw,cy)) mode='ne';
+  else if(hit(cx,cy+ch)) mode='sw'; else if(hit(cx+cw,cy+ch)) mode='se';
+  else if(hit(cx+cw/2,cy)) mode='n'; else if(hit(cx+cw/2,cy+ch)) mode='s';
+  else if(hit(cx,cy+ch/2)) mode='w'; else if(hit(cx+cw,cy+ch/2)) mode='e';
+  else if(mx>=cx&&mx<=cx+cw&&my>=cy&&my<=cy+ch) mode='move';
+  if(!mode) return;
+  state.cropMode={mode, startX:mx, startY:my, c0:{...state.crop}};
+  try{ srcCv.setPointerCapture(e.pointerId); }catch(_){}
+});
+srcCv.addEventListener('pointermove',e=>{
+  if(!state.cropMode) return;
+  const rect=srcCv.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const r=srcDisplayRect();
+  const m=state.cropMode;
+  const dx=(mx-m.startX)/r.dw, dy=(my-m.startY)/r.dh;
+  let {x,y,w,h}=m.c0;
+  const MIN=0.1;
+  if(m.mode==='move'){
+    x=Math.min(Math.max(0, x+dx), 1-w);
+    y=Math.min(Math.max(0, y+dy), 1-h);
+  } else {
+    if(m.mode.includes('e')) w=Math.min(1-x, w+dx);
+    if(m.mode.includes('s')) h=Math.min(1-y, h+dy);
+    if(m.mode.includes('w')){ const nw=w-dx; x=Math.min(Math.max(0, x+dx), x+w-MIN); w=Math.max(MIN, nw); }
+    if(m.mode.includes('n')){ const nh=h-dy; y=Math.min(Math.max(0, y+dy), y+h-MIN); h=Math.max(MIN, nh); }
+    w=Math.max(MIN, w); h=Math.max(MIN, h);
+    x=Math.min(Math.max(0,x), 1-w); y=Math.min(Math.max(0,y), 1-h);
+  }
+  state.crop={x,y,w,h};
+  updateCropInfo();
+  scheduleRun();
+  drawSrcView();
+});
+srcCv.addEventListener('pointerup',()=>{ state.cropMode=null; });
+function updateCropInfo(){
+  const {w,h}=state.crop;
+  const gw=state.gridN;
+  const gh=Math.max(1,Math.round(gw*(h/w)*(state.srcH/state.srcW)));
+  $('cropGridInfo').textContent=`${gw} × ${gh}`;
+  $('gridInfo').innerHTML=`图纸宽度 <b>${gw}</b> 格 · 跟随裁剪框`;
+}
+/* ================= 参数与转换调度 ================= */
+document.querySelectorAll('#gridSeg button').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('#gridSeg button').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    state.gridN=+el.dataset.n;
+    updateCropInfo();
+    scheduleRun();
+  });
+});
+$('bgOn').addEventListener('change',()=>{ if(state.converted) scheduleRun(); });
+function scheduleRun(){
+  if(!state.src || !state.converted) return;
+  clearTimeout(runTimer);
+  runTimer=setTimeout(()=>{
+    runTimer=null;
+    convert();
+    if($('tabResult').classList.contains('active')) render();
+  }, 260);
+}
+$('convertBtn').addEventListener('click',()=>{ if(state.src) runNow(); });
+function clearResult(){
+  state.converted=false; state.grid=null;
+  state.highlight=null;
+  if(runTimer){ clearTimeout(runTimer); runTimer=null; }
+  $('statsCard').style.display='none';
+  $('convertBtn').textContent='开始转换 →';
+  $('resultToolbar').style.display='none';
+  $('tabResult').classList.add('disabled');
+}
+function runNow(){
+  if(runTimer){ clearTimeout(runTimer); runTimer=null; }
+  clearResult();
+  const btn=$('convertBtn');
+  btn.disabled=true; btn.textContent='转换中…';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const ok=convert();
+    if(!ok){ btn.disabled=false; btn.textContent='开始转换 →'; return; }
+    state.converted=true;
+    btn.disabled=false;
+    btn.textContent='重新转换 →';
+    $('tabResult').classList.remove('disabled');
+    showTab('result');
+    render();
+    $('statsCard').style.display='block';
+  }));
+}
+/* ================= 转换管线（像素风：最近邻采样 + 自动减色 + 可选背景变白） ================= */
+function convert(){
+  const bg=$('bgOn').checked;
+  const {x,y,w,h}=state.crop;
+  const srcW=Math.max(1,Math.round(state.srcW*w));
+  const srcH=Math.max(1,Math.round(state.srcH*h));
+  const gw=state.gridN;
+  const gh=Math.max(1,Math.round(gw*srcH/srcW));
+  if(gw*gh>15000){ alert('裁剪范围过大（'+gw+'×'+gh+' 格），请缩小裁剪框或降低精细度后再试'); return false; }
+  const SS=8;
+  const sample=document.createElement('canvas');
+  sample.width=gw*SS; sample.height=gh*SS;
+  const sctx=sample.getContext('2d');
+  sctx.imageSmoothingEnabled=false; // 最近邻，保硬边缘
+  const sxo=Math.round(state.srcW*x), syo=Math.round(state.srcH*y);
+  sctx.drawImage(state.src, sxo, syo, srcW, srcH, 0, 0, sample.width, sample.height);
+  const px=sctx.getImageData(0,0,sample.width,sample.height).data;
+  const raw=new Float32Array(gw*gh*3);
+  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
+    const ox=gx*SS, oy=gy*SS;
+    const map=new Map(); let total=0, trans=0;
+    for(let y=oy;y<oy+SS;y++)for(let x=ox;x<ox+SS;x++){
+      const i=(y*sample.width+x)*4; total++;
+      if(px[i+3]<128){ trans++; continue; }
+      const key=(px[i]<<16)|(px[i+2]<<8)|px[i+1];
+      map.set(key,(map.get(key)||0)+1);
+    }
+    const gi=gy*gw+gx;
+    if(map.size===0||trans>total/2){ raw[gi*3]=raw[gi*3+1]=raw[gi*3+2]=255; continue; } // 透明 → 白色珠
+    let bestKey=0,bestN=0;
+    for(const [k,c] of map) if(c>bestN){bestN=c;bestKey=k;}
+    const br=(bestKey>>16)&255, bgc=bestKey&255, bb=(bestKey>>8)&255;
+    let sr=0,sg=0,sb=0,n=0;
+    for(let y=oy;y<oy+SS;y++)for(let x=ox;x<ox+SS;x++){
+      const i=(y*sample.width+x)*4;
+      if(px[i+3]<128) continue;
+      if(Math.abs(px[i]-br)<=24&&Math.abs(px[i+1]-bgc)<=24&&Math.abs(px[i+2]-bb)<=24){ sr+=px[i];sg+=px[i+1];sb+=px[i+2];n++; }
+    }
+    raw[gi*3]=sr/n; raw[gi*3+1]=sg/n; raw[gi*3+2]=sb/n;
+  }
+  if(bg) removeBackground(raw,gw,gh);
+  const cache=new Map();
+  const idx=new Int16Array(gw*gh).fill(-1);
+  for(let gi=0;gi<gw*gh;gi++){
+    const r=raw[gi*3];
+    const key=((r|0)<<16)|((raw[gi*3+2]|0)<<8)|(raw[gi*3+1]|0);
+    let hit=cache.get(key);
+    if(hit===undefined){
+      const lab=rgbToLab(r,raw[gi*3+1],raw[gi*3+2]);
+      let best=0,bd=Infinity;
+      for(let p=0;p<PAL_LAB.length;p++){
+        const d=deltaE00(lab[0],lab[1],lab[2],PAL_LAB[p][0],PAL_LAB[p][1],PAL_LAB[p][2]);
+        if(d<bd){bd=d;best=p;}
+      }
+      hit=best; cache.set(key,best);
+    }
+    idx[gi]=hit;
+  }
+  /* 自动减色：按用色量智能定目标色数（6–24） */
+  const used=new Set(); for(const i of idx) if(i>=0) used.add(i);
+  const target=Math.max(6, Math.min(24, Math.round(4+used.size*0.4)));
+  if(target<used.size) reduceColors(idx, target);
+  state.gw=gw; state.gh=gh; state.grid=idx;
+  buildStats();
+  return true;
+}
+function removeBackground(raw,gw,gh){
+  const borderColors=new Set();
+  for(let x=0;x<gw;x++) for(const y of [0,gh-1]){
+    const gi=y*gw+x; borderColors.add(((raw[gi*3]|0)<<16)|((raw[gi*3+2]|0)<<8)|(raw[gi*3+1]|0));
+  }
+  for(let y=0;y<gh;y++) for(const x of [0,gw-1]){
+    const gi=y*gw+x; borderColors.add(((raw[gi*3]|0)<<16)|((raw[gi*3+2]|0)<<8)|(raw[gi*3+1]|0));
+  }
+  const borderLab=[...borderColors].map(k=>{ const r=(k>>16)&255,b=(k>>8)&255,g=k&255; return rgbToLab(r,g,b); });
+  if(borderLab.length===0) return;
+  const visited=new Uint8Array(gw*gh);
+  const q=[];
+  const nearBorder=(r,g,b)=>{
+    const lab=rgbToLab(r,g,b);
+    for(const bl of borderLab) if(deltaE00(lab[0],lab[1],lab[2],bl[0],bl[1],bl[2])<14) return true;
+    return false;
+  };
+  const trySeed=(x,y)=>{
+    const gi=y*gw+x;
+    if(visited[gi]) return;
+    const r=raw[gi*3],g=raw[gi*3+1],b=raw[gi*3+2];
+    if(!nearBorder(r,g,b)) return;
+    visited[gi]=1; q.push(gi);
+    while(q.length){
+      const c=q.pop();
+      raw[c*3]=raw[c*3+1]=raw[c*3+2]=255; // 背景 → 白色珠
+      const cx=c%gw, cy=(c/gw)|0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=cx+dx, ny=cy+dy;
+        if(nx<0||ny<0||nx>=gw||ny>=gh) continue;
+        const ni=ny*gw+nx;
+        if(visited[ni]) continue;
+        const lab=rgbToLab(raw[ni*3],raw[ni*3+1],raw[ni*3+2]);
+        const clab=rgbToLab(r,g,b);
+        if(deltaE00(lab[0],lab[1],lab[2],clab[0],clab[1],clab[2])<12){ visited[ni]=1; q.push(ni); }
+      }
+    }
+  };
+  for(let x=0;x<gw;x++) for(const y of [0,gh-1]) trySeed(x,y);
+  for(let y=0;y<gh;y++) for(const x of [0,gw-1]) trySeed(x,y);
+}
+function reduceColors(idx, target){
+  const used=new Map();
+  for(const i of idx) if(i>=0) used.set(i,(used.get(i)||0)+1);
+  while(used.size>target){
+    const keys=[...used.keys()];
+    let bi=0,bj=1,bd=Infinity;
+    for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){
+      const a=PAL_LAB[keys[i]], b=PAL_LAB[keys[j]];
+      const d=deltaE00(a[0],a[1],a[2],b[0],b[1],b[2]);
+      if(d<bd){bd=d;bi=i;bj=j;}
+    }
+    const a=keys[bi], b=keys[bj];
+    const keep = used.get(a)>=used.get(b)?a:b;
+    const drop = keep===a?b:a;
+    used.set(keep, used.get(a)+used.get(b));
+    used.delete(drop);
+    for(let k=0;k<idx.length;k++) if(idx[k]===drop) idx[k]=keep;
+  }
+}
+/* ================= 统计 ================= */
+function buildStats(){
+  const counts=new Map();
+  let total=0;
+  for(const i of state.grid){ if(i<0) continue; counts.set(i,(counts.get(i)||0)+1); total++; }
+  state.stats=[...counts.entries()].map(([pi,n])=>({pi,code:MARD_PALETTE[pi].code,r:MARD_PALETTE[pi].r,g:MARD_PALETTE[pi].g,b:MARD_PALETTE[pi].b,n}))
+    .sort((a,b)=>b.n-a.n);
+  state.total=total;
+  $('statsMeta').innerHTML=`尺寸 <b>${state.gw}×${state.gh}</b> 格 · 用色 <b>${state.stats.length}</b> 种 · 总计 <b>${total}</b> 颗`;
+  const maxN=state.stats.length?state.stats[0].n:1;
+  $('statsList').innerHTML=state.stats.map(s=>`
+    <div class="stat-row" data-pi="${s.pi}">
+      <span class="swatch" style="background:rgb(${s.r},${s.g},${s.b})"></span>
+      <span class="code">${s.code}</span>
+      <span class="cnt">×${s.n}</span>
+    </div>`).join('');
+  $('statsList').querySelectorAll('.stat-row').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const pi=+el.dataset.pi;
+      state.highlight = (state.highlight===pi)?null:pi;
+      $('statsList').querySelectorAll('.stat-row').forEach(r=>r.classList.toggle('active',+r.dataset.pi===state.highlight));
+      render();
+    });
+    if(state.highlight===+el.dataset.pi) el.classList.add('active');
+  });
+}
+/* ================= 图纸渲染 ================= */
+function render(){
+  const {grid,gw,gh}=state;
+  if(!grid) return;
+  const wrap=$('stageWrap');
+  const availW=Math.max(60,wrap.clientWidth-32), availH=Math.max(60,wrap.clientHeight-32);
+  const fit=Math.max(1,Math.floor(Math.min(availW/gw,availH/gh)));
+  const cellPx=Math.max(2, fit*state.zoom);
+  const W=gw*cellPx, H=gh*cellPx;
+  mainCv.width=W*dpr(); mainCv.height=H*dpr();
+  mainCv.style.width=W+'px'; mainCv.style.height=H+'px';
+  ctx.setTransform(dpr(),0,0,dpr(),0,0);
+  ctx.fillStyle='#FFFFFF'; ctx.fillRect(0,0,W,H);
+  const showLabels=cellPx>=12 && $('labelToggle').classList.contains('active');
+  const small=cellPx<7;
+  const R=cellPx*0.44, holeR=cellPx*0.30;
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    const pi=grid[y*gw+x];
+    const cx=(x+0.5)*cellPx, cy=(y+0.5)*cellPx;
+    const dim = state.highlight!==null && pi!==state.highlight;
+    if(pi<0){
+      ctx.globalAlpha=0.5;
+      ctx.fillStyle='#D8D4CC';
+      ctx.beginPath(); ctx.arc(cx,cy,Math.max(0.8,cellPx*0.07),0,7); ctx.fill();
+      ctx.globalAlpha=1;
+      continue;
+    }
+    const c=MARD_PALETTE[pi];
+    ctx.globalAlpha=dim?0.14:1;
+    if(small){
+      ctx.fillStyle=`rgb(${c.r},${c.g},${c.b})`;
+      ctx.fillRect(x*cellPx,y*cellPx,cellPx,cellPx);
+    } else {
+      ctx.beginPath(); ctx.arc(cx,cy,R,0,7);
+      ctx.fillStyle=`rgb(${c.r},${c.g},${c.b})`; ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.22)'; ctx.lineWidth=Math.max(0.5,cellPx*0.02); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx,cy,holeR,0,7);
+      ctx.fillStyle='#FFFFFF'; ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    if(showLabels){
+      ctx.fillStyle='#555';
+      ctx.font=`${Math.max(4,cellPx*0.24)}px "SF Mono",Menlo,monospace`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(c.code,cx,cy+cellPx*0.02);
+    }
+  }
+  ctx.strokeStyle='rgba(0,0,0,0.08)'; ctx.lineWidth=0.5;
+  for(let x=1;x<gw;x++){ ctx.beginPath();ctx.moveTo(x*cellPx+0.5,0);ctx.lineTo(x*cellPx+0.5,H);ctx.stroke(); }
+  for(let y=1;y<gh;y++){ ctx.beginPath();ctx.moveTo(0,y*cellPx+0.5);ctx.lineTo(W,y*cellPx+0.5);ctx.stroke(); }
+  ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=1;
+  for(let x=10;x<gw;x+=10){ ctx.beginPath();ctx.moveTo(x*cellPx+0.5,0);ctx.lineTo(x*cellPx+0.5,H);ctx.stroke(); }
+  for(let y=10;y<gh;y+=10){ ctx.beginPath();ctx.moveTo(0,y*cellPx+0.5);ctx.lineTo(W,y*cellPx+0.5);ctx.stroke(); }
+  ctx.strokeStyle='rgba(230,57,70,0.55)'; ctx.lineWidth=1.2; ctx.setLineDash([4,3]);
+  for(let x=29;x<gw;x+=29){ ctx.beginPath();ctx.moveTo(x*cellPx+0.5,0);ctx.lineTo(x*cellPx+0.5,H);ctx.stroke(); }
+  for(let y=29;y<gh;y+=29){ ctx.beginPath();ctx.moveTo(0,y*cellPx+0.5);ctx.lineTo(W,y*cellPx+0.5);ctx.stroke(); }
+  ctx.setLineDash([]);
+  $('zoomInfo').textContent=`${gw}×${gh} 格 · 缩放 ${(state.zoom*100)|0}%`;
+}
+$('zoomIn').addEventListener('click',()=>{ state.zoom=Math.min(8,state.zoom*1.3); render(); });
+$('zoomOut').addEventListener('click',()=>{ state.zoom=Math.max(0.15,state.zoom/1.3); render(); });
+$('zoomFit').addEventListener('click',()=>{ state.zoom=1; render(); });
+$('labelToggle').addEventListener('click',e=>{ e.currentTarget.classList.toggle('active'); render(); });
+mainCv.addEventListener('wheel',e=>{
+  if(!state.converted) return;
+  e.preventDefault();
+  state.zoom = Math.min(8, Math.max(0.15, state.zoom*(e.deltaY<0?1.15:0.87)));
+  render();
+},{passive:false});
+window.addEventListener('resize',()=>{
+  if(state.src) drawSrcView();
+  if(state.converted && mainCv.style.display!=='none') render();
+});
+/* ================= 导出 ================= */
+$('exportPng').addEventListener('click',exportPNG);
+$('exportCsv').addEventListener('click',exportCSV);
+function exportPNG(){
+  const {grid,gw,gh,stats,total}=state;
+  if(!grid) return;
+  try{ _exportPNG(grid,gw,gh,stats,total); }
+  catch(e){ alert('导出失败：图片尺寸过大，请缩小裁剪范围或降低精细度后重试'); }
+}
+function _exportPNG(grid,gw,gh,stats,total){
+  const cell=28;
+  const padLeft=38, padTop=64, padRight=24;
+  const gridW=gw*cell, gridH=gh*cell;
+  const contentW=padLeft+gridW+padRight;
+  // 图例布局（图纸下方，每行最多 10 个）
+  const perRow=10;
+  const legendRows=Math.max(1, Math.ceil(stats.length/perRow));
+  const itemH=30, legendH=40+legendRows*itemH;
+  const W=contentW, H=padTop+gridH+legendH;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  x.fillStyle='#FFFFFF'; x.fillRect(0,0,W,H);
+  // 标题与信息
+  x.fillStyle='#241F1A'; x.font='bold 14px -apple-system,"PingFang SC",sans-serif';
+  x.textAlign='left'; x.textBaseline='alphabetic';
+  x.fillText('拼豆图纸 · MARD 色号', padLeft, 22);
+  x.fillStyle='#8A8177'; x.font='11px -apple-system,"PingFang SC",sans-serif';
+  x.fillText(`${gw}×${gh} 格 · 共 ${total} 颗 · 用色 ${stats.length} 种`, padLeft, 40);
+  // 列号（顶部，每格一个，逢 5 加粗）
+  x.textAlign='center';
+  for(let i=1;i<=gw;i++){
+    x.fillStyle = i%5===0 ? '#555' : '#B9B3A8';
+    x.font = (i%5===0?'bold 8.5px':'8px')+' "SF Mono",Menlo,monospace';
+    x.fillText(String(i), padLeft+(i-0.5)*cell, padTop-16);
+  }
+  // 行号（左侧，每格一个，逢 5 加粗）
+  x.textAlign='right';
+  for(let j=1;j<=gh;j++){
+    x.fillStyle = j%5===0 ? '#555' : '#B9B3A8';
+    x.font = (j%5===0?'bold 8.5px':'8px')+' "SF Mono",Menlo,monospace';
+    x.fillText(String(j), padLeft-7, padTop+(j-0.5)*cell+3);
+  }
+  // 珠子网格
+  x.save(); x.translate(padLeft,padTop);
+  const R=cell*0.44, holeR=cell*0.30;
+  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
+    const pi=grid[gy*gw+gx];
+    const cx=(gx+0.5)*cell, cy=(gy+0.5)*cell;
+    if(pi<0){
+      x.fillStyle='#E3DFD8'; x.beginPath(); x.arc(cx,cy,2.4,0,7); x.fill(); continue;
+    }
+    const pc=MARD_PALETTE[pi];
+    x.beginPath(); x.arc(cx,cy,R,0,7);
+    x.fillStyle=`rgb(${pc.r},${pc.g},${pc.b})`; x.fill();
+    x.strokeStyle='rgba(0,0,0,0.22)'; x.lineWidth=0.6; x.stroke();
+    x.beginPath(); x.arc(cx,cy,holeR,0,7); x.fillStyle='#FFFFFF'; x.fill();
+    x.fillStyle='#444'; x.font='7px "SF Mono",Menlo,monospace';
+    x.textAlign='center'; x.textBaseline='middle'; x.fillText(pc.code,cx,cy+0.5);
+  }
+  const gwpx=gw*cell, ghpx=gh*cell;
+  x.strokeStyle='rgba(0,0,0,0.10)'; x.lineWidth=0.5;
+  for(let i=1;i<gw;i++){x.beginPath();x.moveTo(i*cell+0.5,0);x.lineTo(i*cell+0.5,ghpx);x.stroke();}
+  for(let i=1;i<gh;i++){x.beginPath();x.moveTo(0,i*cell+0.5);x.lineTo(gwpx,i*cell+0.5);x.stroke();}
+  x.strokeStyle='rgba(0,0,0,0.32)'; x.lineWidth=1;
+  for(let i=10;i<gw;i+=10){x.beginPath();x.moveTo(i*cell+0.5,0);x.lineTo(i*cell+0.5,ghpx);x.stroke();}
+  for(let i=10;i<gh;i+=10){x.beginPath();x.moveTo(0,i*cell+0.5);x.lineTo(gwpx,i*cell+0.5);x.stroke();}
+  x.strokeStyle='rgba(230,57,70,0.6)'; x.lineWidth=1.2; x.setLineDash([5,4]);
+  for(let i=29;i<gw;i+=29){x.beginPath();x.moveTo(i*cell+0.5,0);x.lineTo(i*cell+0.5,ghpx);x.stroke();}
+  for(let i=29;i<gh;i+=29){x.beginPath();x.moveTo(0,i*cell+0.5);x.lineTo(gwpx,i*cell+0.5);x.stroke();}
+  x.setLineDash([]);
+  x.restore();
+  // 图例：图纸下方，颜色圆豆 + 色号 + 数量
+  x.fillStyle='#241F1A'; x.font='bold 13px -apple-system,"PingFang SC",sans-serif';
+  x.textAlign='left'; x.textBaseline='alphabetic';
+  x.fillText('颜色清单（按数量从多到少）', padLeft, padTop+gridH+24);
+  const slotW=contentW/perRow;
+  for(let i=0;i<stats.length;i++){
+    const s=stats[i];
+    const col=i%perRow, row=(i/perRow)|0;
+    const lx=padLeft+col*slotW, ly=padTop+gridH+38+row*itemH;
+    x.fillStyle=`rgb(${s.r},${s.g},${s.b})`;
+    x.beginPath(); x.arc(lx+9, ly+9, 8, 0, 7); x.fill();
+    x.strokeStyle='rgba(0,0,0,0.2)'; x.lineWidth=0.6; x.stroke();
+    x.beginPath(); x.arc(lx+9, ly+9, 3.4, 0, 7); x.fillStyle='#FFFFFF'; x.fill();
+    x.fillStyle='#241F1A'; x.font='bold 11px "SF Mono",Menlo,monospace';
+    x.fillText(s.code, lx+22, ly+13);
+    x.fillStyle='#8A8177'; x.font='10.5px "SF Mono",Menlo,monospace';
+    x.fillText('×'+s.n, lx+22+50, ly+13);
+  }
+  const a=document.createElement('a');
+  a.download='拼豆图纸_MARD.png';
+  a.href=c.toDataURL('image/png');
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ document.body.removeChild(a); }, 1000);
+}
+function exportCSV(){
+  const {gw,gh,stats,total}=state;
+  if(!stats.length) return;
+  let csv='\uFEFF图纸尺寸,'+gw+'x'+gh+'\n总颗数,'+total+'\n\n色号,数量\n';
+  for(const s of stats) csv+=`${s.code},${s.n}\n`;
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.download='拼豆采购清单.csv';
+  a.href=URL.createObjectURL(blob);
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 1000);
+}
+</script>
+</body>
+</html>
